@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arabic Animal Word & Picture Matching Game</title>
+<style>
+  :root {
+    --bg-sky: #e0f2fe;
+    --bg-grass: #dcfce7;
+    --card-bg: #ffffff;
+    --primary: #0284c7;
+    --accent: #f59e0b;
+    --success: #16a34a;
+    --text-dark: #1e293b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(180deg, var(--bg-sky) 0%, #f0f9ff 65%, var(--bg-grass) 100%);
+    min-height: 100vh;
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+
+  header {
+    width: 100%;
+    max-width: 960px;
+    background: white;
+    border-radius: 20px;
+    padding: 14px 24px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    color: var(--primary);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  select, button {
+    font-size: 1rem;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--text-dark);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+  }
+
+  select:hover, button:hover {
+    background: #e2e8f0;
+  }
+
+  .badge {
+    background: #fef3c7;
+    border: 2px solid #f59e0b;
+    color: #b45309;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .instructions {
+    text-align: center;
+    font-size: 1.05rem;
+    margin-bottom: 18px;
+    color: #334155;
+    font-weight: 500;
+  }
+
+  .game-board {
+    width: 100%;
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .game-board {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .animals-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .animal-card {
+    background: white;
+    border: 3px dashed #94a3b8;
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 155px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s, border-color 0.2s, background-color 0.2s;
+    position: relative;
+  }
+
+  .animal-card.drag-over {
+    border-color: var(--primary);
+    background-color: #e0f2fe;
+    transform: scale(1.03);
+  }
+
+  .animal-card.matched {
+    border: 3px solid var(--success);
+    background-color: #f0fdf4;
+  }
+
+  .animal-card.wrong-shake {
+    animation: shake 0.4s;
+    border-color: #ef4444;
+    background-color: #fef2f2;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  .animal-emoji {
+    font-size: 4rem;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  .matched-label {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--success);
+    direction: rtl;
+    font-family: 'Traditional Arabic', 'Amiri', 'Scheherazade New', Tahoma, sans-serif;
+  }
+
+  .english-sub {
+    font-size: 0.9rem;
+    color: #475569;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .words-column {
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+
+  .words-title {
+    text-align: center;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+    font-size: 1rem;
+  }
+
+  .word-tile {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: white;
+    border-radius: 16px;
+    padding: 14px 20px;
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    direction: rtl;
+    font-family: 'Traditional Arabic', 'Amiri', 'Scheherazade New', Tahoma, sans-serif;
+    cursor: grab;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .word-tile:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 6px 14px rgba(2, 132, 199, 0.4);
+  }
+
+  .word-tile:active {
+    cursor: grabbing;
+  }
+
+  .word-tile.selected {
+    outline: 4px solid var(--accent);
+    transform: scale(1.04);
+  }
+
+  .word-tile.used {
+    opacity: 0.3;
+    pointer-events: none;
+    background: #94a3b8;
+    box-shadow: none;
+  }
+
+  .speaker-icon {
+    font-size: 1.2rem;
+    background: rgba(255,255,255,0.25);
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Celebration Modal */
+  .celebration-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .celebration-overlay.active {
+    display: flex;
+  }
+
+  .celebration-card {
+    background: white;
+    border-radius: 28px;
+    padding: 36px 28px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .big-star {
+    font-size: 7rem;
+    line-height: 1;
+    display: inline-block;
+    filter: drop-shadow(0 8px 16px rgba(245, 158, 11, 0.5));
+    animation: spinPulse 1.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes spinPulse {
+    0% { transform: scale(1) rotate(-6deg); }
+    100% { transform: scale(1.12) rotate(6deg); }
+  }
+
+  .celebration-card h2 {
+    font-size: 1.8rem;
+    color: #b45309;
+    margin: 12px 0 8px;
+  }
+
+  .celebration-card p {
+    font-size: 1.1rem;
+    color: #475569;
+    margin-bottom: 24px;
+  }
+
+  .next-btn {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: white;
+    border: none;
+    font-size: 1.2rem;
+    padding: 14px 28px;
+    border-radius: 16px;
+    font-weight: 700;
+    box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+  }
+
+  .next-btn:hover {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    transform: scale(1.04);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐾 Arabic Animal Match</h1>
+  <div class="controls">
+    <select id="categorySelect" aria-label="Animal Category">
+      <option value="all">🌍 All Animals</option>
+      <option value="farm">🚜 Farm Animals</option>
+      <option value="jungle">🌴 Jungle & Wild</option>
+      <option value="sea">🌊 Sea Animals</option>
+    </select>
+    <div class="badge" id="levelBadge">🚀 Level 1</div>
+    <div class="badge" id="starsBadge">⭐ 0 Stars</div>
+  </div>
+</header>
+
+<div class="instructions">
+  Click a name to hear it in English, then <strong>drag and drop</strong> (or tap) it onto the matching animal!
+</div>
+
+<main class="game-board">
+  <section class="animals-grid" id="animalsGrid"></section>
+  <section class="words-column">
+    <div class="words-title">Arabic Animal Names</div>
+    <div id="wordsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+  </section>
+</main>
+
+<div class="celebration-overlay" id="celebrationOverlay">
+  <div class="celebration-card">
+    <div class="big-star">⭐</div>
+    <h2>Amazing Job!</h2>
+    <p id="celebrationText">You matched all 6 animals and earned a shiny yellow star!</p>
+    <button class="next-btn" id="nextLevelBtn">Next Level ➡️</button>
+  </div>
+</div>
+
+<script>
+  const ANIMALS_DB = {
+    farm: [
+      { id: 'cat', arabic: 'قِطَّةٌ', english: 'Cat', emoji: '🐱' },
+      { id: 'dog', arabic: 'كَلْبٌ', english: 'Dog', emoji: '🐶' },
+      { id: 'cow', arabic: 'بَقَرَةٌ', english: 'Cow', emoji: '🐮' },
+      { id: 'sheep', arabic: 'خَرُوفٌ', english: 'Sheep', emoji: '🐑' },
+      { id: 'horse', arabic: 'حِصَانٌ', english: 'Horse', emoji: '🐴' },
+      { id: 'duck', arabic: 'بَطَّةٌ', english: 'Duck', emoji: '🦆' },
+      { id: 'chicken', arabic: 'دَجَاجَةٌ', english: 'Chicken', emoji: '🐔' },
+      { id: 'rabbit', arabic: 'أَرْنَبٌ', english: 'Rabbit', emoji: '🐰' }
+    ],
+    jungle: [
+      { id: 'lion', arabic: 'أَسَدٌ', english: 'Lion', emoji: '🦁' },
+      { id: 'elephant', arabic: 'فِيلٌ', english: 'Elephant', emoji: '🐘' },
+      { id: 'monkey', arabic: 'قِرْدٌ', english: 'Monkey', emoji: '🐵' },
+      { id: 'giraffe', arabic: 'زَرَافَةٌ', english: 'Giraffe', emoji: '🦒' },
+      { id: 'tiger', arabic: 'نَمِرٌ', english: 'Tiger', emoji: '🐯' },
+      { id: 'zebra', arabic: 'حِمَارٌ وَحْشِيٌّ', english: 'Zebra', emoji: '🦓' },
+      { id: 'bear', arabic: 'دُبٌّ', english: 'Bear', emoji: '🐻' },
+      { id: 'fox', arabic: 'ثَعْلَبٌ', english: 'Fox', emoji: '🦊' }
+    ],
+    sea: [
+      { id: 'fish', arabic: 'سَمَكَةٌ', english: 'Fish', emoji: '🐟' },
+      { id: 'whale', arabic: 'حُوتٌ', english: 'Whale', emoji: '🐳' },
+      { id: 'dolphin', arabic: 'دُلْفِينٌ', english: 'Dolphin', emoji: '🐬' },
+      { id: 'octopus', arabic: 'أُخْطُبُوطٌ', english: 'Octopus', emoji: '🐙' },
+      { id: 'crab', arabic: 'سَلْطَعُونٌ', english: 'Crab', emoji: '🦀' },
+      { id: 'turtle', arabic: 'سُلَحْفَاةٌ', english: 'Turtle', emoji: '🐢' },
+      { id: 'shark', arabic: 'قِرْشٌ', english: 'Shark', emoji: '🦈' },
+      { id: 'penguin', arabic: 'بِطْرِيقٌ', english: 'Penguin', emoji: '🐧' }
+    ]
+  };
+
+  let level = 1;
+  let stars = 0;
+  let currentSet = [];
+  let matchedCount = 0;
+  let selectedWordId = null;
+
+  const animalsGrid = document.getElementById('animalsGrid');
+  const wordsList = document.getElementById('wordsList');
+  const categorySelect = document.getElementById('categorySelect');
+  const levelBadge = document.getElementById('levelBadge');
+  const starsBadge = document.getElementById('starsBadge');
+  const celebrationOverlay = document.getElementById('celebrationOverlay');
+  const celebrationText = document.getElementById('celebrationText');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+  function speakEnglish(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.9;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function playSuccessChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+      osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+    } catch (e) {}
+  }
+
+  function shuffle(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function getPool() {
+    const cat = categorySelect.value;
+    if (cat === 'all') {
+      return [...ANIMALS_DB.farm, ...ANIMALS_DB.jungle, ...ANIMALS_DB.sea];
+    }
+    return ANIMALS_DB[cat];
+  }
+
+  function startRound() {
+    matchedCount = 0;
+    selectedWordId = null;
+    const pool = shuffle(getPool());
+    currentSet = pool.slice(0, 6);
+    const shuffledWords = shuffle(currentSet);
+
+    animalsGrid.innerHTML = '';
+    wordsList.innerHTML = '';
+
+    currentSet.forEach(animal => {
+      const card = document.createElement('div');
+      card.className = 'animal-card';
+      card.dataset.id = animal.id;
+      card.innerHTML = `
+        <div class="animal-emoji">${animal.emoji}</div>
+        <div class="drop-hint" style="font-size:0.85rem; color:#94a3b8;">Drop name here</div>
+      `;
+
+      card.addEventListener('dragover', e => {
+        e.preventDefault();
+        if (!card.classList.contains('matched')) {
+          card.classList.add('drag-over');
+        }
+      });
+
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('drag-over');
+      });
+
+      card.addEventListener('drop', e => {
+        e.preventDefault();
+        card.classList.remove('drag-over');
+        const draggedId = e.dataTransfer.getData('text/plain');
+        handleMatchAttempt(draggedId, animal, card);
+      });
+
+      // Support tap-to-match for touchscreens / young kids
+      card.addEventListener('click', () => {
+        if (selectedWordId && !card.classList.contains('matched')) {
+          handleMatchAttempt(selectedWordId, animal, card);
+        }
+      });
+
+      animalsGrid.appendChild(card);
+    });
+
+    shuffledWords.forEach(animal => {
+      const tile = document.createElement('div');
+      tile.className = 'word-tile';
+      tile.draggable = true;
+      tile.dataset.id = animal.id;
+      tile.innerHTML = `
+        <span>${animal.arabic}</span>
+        <span class="speaker-icon" title="Listen">🔊</span>
+      `;
+
+      tile.addEventListener('click', () => {
+        speakEnglish(animal.english);
+        document.querySelectorAll('.word-tile').forEach(t => t.classList.remove('selected'));
+        tile.classList.add('selected');
+        selectedWordId = animal.id;
+      });
+
+      tile.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', animal.id);
+        speakEnglish(animal.english);
+        selectedWordId = animal.id;
+      });
+
+      wordsList.appendChild(tile);
+    });
+  }
+
+  function handleMatchAttempt(wordId, targetAnimal, cardElement) {
+    if (!wordId || cardElement.classList.contains('matched')) return;
+
+    if (wordId === targetAnimal.id) {
+      cardElement.classList.add('matched');
+      cardElement.innerHTML = `
+        <div class="animal-emoji">${targetAnimal.emoji}</div>
+        <div class="matched-label">${targetAnimal.arabic}</div>
+        <div class="english-sub">${targetAnimal.english} ✅</div>
+      `;
+
+      const wordTile = document.querySelector(`.word-tile[data-id="${wordId}"]`);
+      if (wordTile) {
+        wordTile.classList.remove('selected');
+        wordTile.classList.add('used');
+        wordTile.draggable = false;
+      }
+
+      selectedWordId = null;
+      matchedCount++;
+      playSuccessChime();
+      speakEnglish(targetAnimal.english);
+
+      if (matchedCount === 6) {
+        setTimeout(() => {
+          stars++;
+          level++;
+          starsBadge.textContent = `⭐ ${stars} ${stars === 1 ? 'Star' : 'Stars'}`;
+          levelBadge.textContent = `🚀 Level ${level}`;
+          celebrationText.textContent = `You matched all 6 animals and earned a shiny yellow star! Ready for Level ${level}?`;
+          celebrationOverlay.classList.add('active');
+        }, 650);
+      }
+    } else {
+      cardElement.classList.add('wrong-shake');
+      setTimeout(() => cardElement.classList.remove('wrong-shake'), 400);
+    }
+  }
+
+  categorySelect.addEventListener('change', () => {
+    startRound();
+  });
+
+  nextLevelBtn.addEventListener('click', () => {
+    celebrationOverlay.classList.remove('active');
+    startRound();
+  });
+
+  startRound();
+</script>
+</body>
+</html>
